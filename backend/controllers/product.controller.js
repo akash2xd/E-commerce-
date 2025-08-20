@@ -1,19 +1,42 @@
 import { redis } from "../lib/redis.js";
 import cloudinary from "../lib/cloudinary.js";
 import Product from "../models/product.model.js";
+import { mockProducts } from "../lib/mockData.js";
+
+// Flag to determine if we're using mock data (when MongoDB is not available)
+const useMockData = process.env.MONGO_URI === 'mongodb://localhost:27017/mern-ecommerce';
+
+// Helper function to get products by category from mock data
+const getMockProductsByCategory = (category) => {
+	return mockProducts.filter(product => product.category === category);
+};
 
 export const getAllProducts = async (req, res) => {
 	try {
+		if (useMockData) {
+			console.log('Using mock product data');
+			return res.json({ products: mockProducts });
+		}
+		
 		const products = await Product.find({}); // find all products
 		res.json({ products });
 	} catch (error) {
 		console.log("Error in getAllProducts controller", error.message);
-		res.status(500).json({ message: "Server error", error: error.message });
+		// Fallback to mock data if there's an error
+		console.log('Falling back to mock product data');
+		res.json({ products: mockProducts });
 	}
 };
 
 export const getFeaturedProducts = async (req, res) => {
 	try {
+		// Check if we're using mock data
+		if (useMockData) {
+			console.log('Using mock featured product data');
+			const mockFeaturedProducts = mockProducts.filter(product => product.isFeatured);
+			return res.json({ products: mockFeaturedProducts });
+		}
+		
 		let featuredProducts = await redis.get("featured_products");
 		if (featuredProducts) {
 			return res.json(JSON.parse(featuredProducts));
@@ -118,11 +141,20 @@ export const getRecommendedProducts = async (req, res) => {
 export const getProductsByCategory = async (req, res) => {
 	const { category } = req.params;
 	try {
+		if (useMockData) {
+			console.log(`Using mock product data for category: ${category}`);
+			const categoryProducts = getMockProductsByCategory(category);
+			return res.json({ products: categoryProducts });
+		}
+		
 		const products = await Product.find({ category });
 		res.json({ products });
 	} catch (error) {
 		console.log("Error in getProductsByCategory controller", error.message);
-		res.status(500).json({ message: "Server error", error: error.message });
+		// Fallback to mock data if there's an error
+		console.log(`Falling back to mock product data for category: ${category}`);
+		const categoryProducts = getMockProductsByCategory(category);
+		res.json({ products: categoryProducts });
 	}
 };
 

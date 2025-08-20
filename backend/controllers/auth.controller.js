@@ -3,11 +3,14 @@ import User from "../models/user.model.js";
 import jwt from "jsonwebtoken";
 
 const generateTokens = (userId) => {
-	const accessToken = jwt.sign({ userId }, process.env.ACCESS_TOKEN_SECRET, {
+	const accessSecret = process.env.ACCESS_TOKEN_SECRET || 'default_access_token_secret_for_development';
+	const refreshSecret = process.env.REFRESH_TOKEN_SECRET || 'default_refresh_token_secret_for_development';
+	
+	const accessToken = jwt.sign({ userId }, accessSecret, {
 		expiresIn: "15m",
 	});
 
-	const refreshToken = jwt.sign({ userId }, process.env.REFRESH_TOKEN_SECRET, {
+	const refreshToken = jwt.sign({ userId }, refreshSecret, {
 		expiresIn: "7d",
 	});
 

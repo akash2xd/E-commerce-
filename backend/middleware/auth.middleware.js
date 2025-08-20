@@ -1,6 +1,9 @@
 import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 
+// Check if we're in development mode
+const isDevelopment = !process.env.MONGO_URI || process.env.MONGO_URI === 'mongodb://localhost:27017/mern-ecommerce';
+
 export const protectRoute = async (req, res, next) => {
 	try {
 		const accessToken = req.cookies.accessToken;
@@ -11,7 +14,7 @@ export const protectRoute = async (req, res, next) => {
 
 		try {
 			const decoded = jwt.verify(accessToken, process.env.ACCESS_TOKEN_SECRET);
-			const user = await User.findById(decoded.userId).select("-password");
+			const user = await User.findById(decoded.userId);
 
 			if (!user) {
 				return res.status(401).json({ message: "User not found" });
